@@ -7,6 +7,10 @@ const tique = () => {
   const [h, m, s] = hora.format(new Date()).split(':');
   $('#hm').textContent = `${h}:${m}`;
   $('#seg').textContent = `:${s}`;
+  // saudação da abertura no horário de Brasília
+  const oi = +h >= 5 && +h < 12 ? 'Bom dia.' : +h >= 12 && +h < 18 ? 'Boa tarde.' : 'Boa noite.';
+  const h1 = $('h1 span');
+  if (h1 && h1.textContent !== oi) h1.textContent = oi;
 };
 tique();
 setInterval(tique, 1000);
@@ -46,8 +50,7 @@ const listas = {
 let canal = null, posicao = 0;
 
 // desenho do país da notícia, com o alvo no local do fato
-const desenharPais = (li) => {
-  const svg = painel.querySelector('.pais');
+const desenharPais = (li, svg = painel.querySelector('.pais')) => {
   svg.toggleAttribute('hidden', !li);
   if (!li) return;
   const primeiro = Number(li.dataset.bandeiras?.split(',')[0].split(':')[1]) || li.dataset.d.length;
@@ -192,6 +195,10 @@ if (window.gsap && window.ScrollTrigger) {
     gsap.from('.chamada h1 span, .chamada p, #som', { y: 50, autoAlpha: 0, duration: 0.8, stagger: 0.14, ease: 'power3.out' });
     gsap.to('.progresso', { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: true } });
 
+  });
+
+  // globo preso à rolagem só fora do celular: no telefone ele travava, e as notícias viram uma lista normal
+  mm.add('(prefers-reduced-motion: no-preference) and (min-width: 761px) and (min-height: 501px)', () => {
     document.documentElement.classList.add('anim');
     const INTRO = 2; // unidades de rolagem em que a logo vira o globo
     const estudio = $('.estudio');
@@ -333,3 +340,226 @@ document.querySelectorAll('.marca, .selo-marca, .ao-topo').forEach((el) => el.ad
 const verSeta = () => seta.classList.toggle('visivel', scrollY > innerHeight * 0.8);
 addEventListener('scroll', verSeta, { passive: true });
 verSeta();
+
+// botão "Compartilhar no WhatsApp" nas notícias e no vídeo em destaque
+// sem texto dentro do link: o painel das editorias copia o texto de .fonte (o rótulo vem do CSS)
+const linkZap = (titulo) => {
+  const a = document.createElement('a');
+  a.className = 'zap';
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.setAttribute('aria-label', `Compartilhar no WhatsApp: ${titulo}`);
+  return a;
+};
+const urlZap = (titulo, url) => `https://wa.me/?text=${encodeURIComponent(`${titulo}\n${url}`)}`;
+materias.forEach((li) => {
+  const titulo = li.querySelector('h3').textContent;
+  const a = linkZap(titulo);
+  a.href = urlZap(titulo, 'https://giroglobal24h.pages.dev/#escalada');
+  li.querySelector('.fonte').append(a);
+});
+const assistir = monitor?.querySelector('.assistir');
+if (assistir) {
+  const a = linkZap('vídeo em destaque');
+  assistir.after(a);
+  const atualizarZap = () => {
+    const titulo = monitor.querySelector('.ficha h3').textContent;
+    const id = assistir.href.split(/shorts\/|v=/).pop();
+    a.href = urlZap(titulo, `https://youtu.be/${id}`);
+    a.setAttribute('aria-label', `Compartilhar no WhatsApp: ${titulo}`);
+  };
+  atualizarZap();
+  monitor.addEventListener('click', atualizarZap); // o destaque troca ao escolher outro vídeo
+}
+
+// celular: cada notícia ganha o mapa do país, a bandeira e o número dela (sem o globo 3D)
+const revelar = new IntersectionObserver((entradas) => entradas.forEach(({ isIntersecting, target: li }) => {
+  if (!isIntersecting) return;
+  revelar.unobserve(li);
+  desenharPais(li, li.querySelector('.pais')); // desenha só quando chega perto, para não pesar
+  li.classList.add('vista');
+}), { rootMargin: '0px 0px 80px 0px' });
+materias.forEach((li, i) => {
+  const mapa = document.createElement('div');
+  mapa.className = 'mapa-card';
+  mapa.setAttribute('aria-hidden', 'true');
+  mapa.dataset.numero = `${i + 1} / ${materias.length}`;
+  mapa.innerHTML = '<svg class="pais" preserveAspectRatio="xMidYMid meet"></svg>';
+  const iso = li.dataset.bandeiras?.split(':')[0];
+  if (/^[a-z]{2}$/.test(iso ?? '')) {
+    const bandeira = Object.assign(new Image(), { src: `assets/flags/${iso}.svg`, alt: '', loading: 'lazy' });
+    mapa.append(bandeira);
+  }
+  li.append(mapa); // no fim, para não mudar a ordem que a animação do computador usa
+  revelar.observe(mapa.parentElement);
+});
+
+// celular: notícias passando para o lado, com contador, barra de progresso e setas
+const faixa = $('.materias');
+if (faixa && materias.length) {
+  const novo = (classe, html) => Object.assign(document.createElement('div'), { className: classe, innerHTML: html });
+  const passos = novo('passos', `<span class="conta" aria-live="polite"></span><div class="barras" aria-hidden="true">${'<i></i>'.repeat(materias.length)}</div>`);
+  const setas = novo('setas', `<button type="button" aria-label="Notícia anterior">‹</button><div class="pontos" aria-hidden="true">${'<i></i>'.repeat(materias.length)}</div><button type="button" aria-label="Próxima notícia">›</button>`);
+  faixa.before(passos);
+  faixa.after(setas);
+  const [voltar, avancar] = setas.querySelectorAll('button');
+  let atual = 0, destino = 0; // destino: para toques seguidos não se perderem no meio do deslize
+  const marcar = (i) => {
+    atual = i;
+    passos.querySelector('.conta').textContent = `${i + 1} / ${materias.length}`;
+    [passos, setas].forEach((grupo) => grupo.querySelectorAll('i').forEach((ponto, n) => ponto.classList.toggle('ligado', n === i)));
+    voltar.disabled = i === 0;
+    avancar.disabled = i === materias.length - 1;
+  };
+  const passo = () => (materias[1] ? materias[1].offsetLeft - materias[0].offsetLeft : 1);
+  const ir = (i) => {
+    destino = Math.max(0, Math.min(materias.length - 1, i));
+    faixa.scrollTo({ left: destino * passo(), behavior: 'smooth' });
+  };
+  voltar.addEventListener('click', () => ir(destino - 1));
+  avancar.addEventListener('click', () => ir(destino + 1));
+  faixa.addEventListener('scroll', () => {
+    const i = Math.max(0, Math.min(materias.length - 1, Math.round(faixa.scrollLeft / passo())));
+    if (i !== atual) marcar(i);
+  }, { passive: true });
+  faixa.addEventListener('pointerdown', () => (destino = atual));
+  faixa.addEventListener('scrollend', () => (destino = atual));
+  marcar(0);
+}
+
+// celular: menu sanduíche com as seções e a busca
+const topo = $('.topo');
+const menuTopo = topo.querySelector('nav');
+const sanduiche = Object.assign(document.createElement('button'), { type: 'button', className: 'sanduiche', innerHTML: '<i></i><i></i><i></i>' });
+sanduiche.setAttribute('aria-label', 'Menu');
+const abrirMenu = (abrir) => {
+  topo.classList.toggle('aberto', abrir);
+  sanduiche.setAttribute('aria-expanded', abrir);
+};
+abrirMenu(false);
+const buscarNoMenu = Object.assign(document.createElement('button'), { type: 'button', className: 'buscar-menu', textContent: 'Buscar notícia' });
+menuTopo.append(buscarNoMenu);
+$('.aovivo').after(sanduiche);
+sanduiche.addEventListener('click', () => abrirMenu(!topo.classList.contains('aberto')));
+menuTopo.addEventListener('click', (e) => {
+  if (!e.target.closest('a, button')) return;
+  abrirMenu(false);
+  if (e.target === buscarNoMenu) $('.lupa').click();
+});
+addEventListener('keydown', (e) => e.key === 'Escape' && abrirMenu(false));
+
+// celular: o botão da notícia envia a imagem do card. A imagem é montada a partir da própria
+// notícia da página, então sempre corresponde a ela e muda junto quando a edição é atualizada.
+const carregar = (src) => new Promise((ok) => {
+  const img = new Image();
+  img.onload = () => ok(img);
+  img.onerror = () => ok(null); // sem a figura, o card sai sem ela
+  img.src = src;
+});
+const fotoDoCard = async (li) => {
+  const [L, A] = [1080, 1350];
+  const tela = Object.assign(document.createElement('canvas'), { width: L, height: A });
+  const c = tela.getContext('2d');
+  const letra = (px) => `800 ${px}px "Barlow Condensed", Archivo, sans-serif`;
+  await document.fonts.load(letra(80)).catch(() => {});
+  const iso = li.dataset.bandeiras?.split(':')[0];
+  const [logo, bandeira] = await Promise.all([carregar('assets/logo.png'), /^[a-z]{2}$/.test(iso ?? '') ? carregar(`assets/flags/${iso}.svg`) : null]);
+  const caixa = (x, y, w, h, cor) => { c.fillStyle = cor; c.fillRect(x, y, w, h); };
+
+  caixa(0, 0, L, A, '#0b1430');
+  const fundo = c.createRadialGradient(650, 320, 0, 650, 320, 800);
+  fundo.addColorStop(0, '#17336b'); fundo.addColorStop(1, '#070f24');
+  caixa(0, 0, L, 720, fundo);
+  for (let x = 0; x < L; x += 90) caixa(x, 0, 2, 720, 'rgba(125,180,255,.09)');
+  for (let y = 0; y < 720; y += 90) caixa(0, y, L, 2, 'rgba(125,180,255,.09)');
+
+  // o mesmo desenho do mapa que aparece no card
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  desenharPais(li, svg);
+  const [vx, vy, vw, vh] = svg.getAttribute('viewBox').split(' ').map(Number);
+  const esc = Math.min(900 / vw, 460 / vh);
+  const k = Number(svg.querySelector('path').getAttribute('transform').match(/[\d.]+/)[0]);
+  c.save();
+  c.translate(540 - (vx + vw / 2) * esc, 410 - (vy + vh / 2) * esc);
+  c.scale(esc, esc);
+  c.save();
+  c.scale(k, 1);
+  const pais = new Path2D(svg.querySelector('path').getAttribute('d'));
+  c.fillStyle = '#2d4578'; c.fill(pais);
+  c.strokeStyle = '#9cc4ff'; c.lineWidth = 1.8 / esc; c.stroke(pais);
+  c.restore();
+  svg.querySelectorAll('circle').forEach((alvo, n) => {
+    c.beginPath();
+    c.arc(+alvo.getAttribute('cx'), +alvo.getAttribute('cy'), +alvo.getAttribute('r'), 0, 7);
+    c.fillStyle = n === 2 ? '#ff2b3d' : 'rgba(229,38,43,.16)'; c.fill();
+    if (n < 2) { c.strokeStyle = '#ff3b4a'; c.lineWidth = 4 / esc; c.stroke(); }
+  });
+  c.restore();
+
+  // marca, data e bandeira
+  c.textBaseline = 'middle';
+  if (logo) {
+    c.save(); c.beginPath(); c.arc(100, 88, 50, 0, 7); c.clip(); c.drawImage(logo, 50, 38, 100, 100); c.restore();
+  }
+  c.fillStyle = '#fff'; c.font = letra(52); c.fillText('GIRO GLOBAL 24H', 172, 72);
+  c.fillStyle = '#9fb0d0'; c.font = letra(34); c.fillText($('#t-escalada').textContent.trim().toUpperCase(), 172, 122);
+  if (bandeira) { caixa(880, 42, 156, 118, '#fff'); c.drawImage(bandeira, 886, 48, 144, 108); }
+
+  // tarja do país
+  const faixaAzul = c.createLinearGradient(0, 0, L, 0);
+  faixaAzul.addColorStop(0, '#d10f2f'); faixaAzul.addColorStop(1, '#2f7bff');
+  caixa(0, 720, L, 10, faixaAzul);
+  const local = li.querySelector('.local').textContent.toUpperCase();
+  c.font = letra(56);
+  caixa(0, 624, c.measureText(local).width + 108, 96, '#d10f2f');
+  c.fillStyle = '#fff'; c.fillText(local, 54, 674);
+
+  // manchete, diminuindo a letra até caber
+  const palavras = li.querySelector('h3').textContent.toUpperCase().split(/\s+/);
+  let tamanho = 92, linhas;
+  do {
+    c.font = letra(tamanho);
+    linhas = palavras.reduce((todas, p) => {
+      const junto = todas.length ? `${todas.at(-1)} ${p}` : p;
+      if (todas.length && c.measureText(junto).width <= 900) todas[todas.length - 1] = junto;
+      else todas.push(p);
+      return todas;
+    }, []);
+    tamanho -= 4;
+  } while (linhas.length * tamanho * 1.14 > 370 && tamanho > 40);
+  const altura = c.font.match(/(\d+)px/)[1] * 1.12;
+  caixa(54, 790, 10, linhas.length * altura, '#d10f2f');
+  c.fillStyle = '#fff';
+  linhas.forEach((linha, n) => c.fillText(linha, 96, 790 + altura * (n + 0.5)));
+
+  caixa(54, 1190, L - 108, 2, '#2c3f6b');
+  c.fillStyle = '#9fb0d0'; c.font = '500 34px Archivo, sans-serif';
+  c.fillText(li.querySelector('.fonte').textContent.trim(), 54, 1238, L - 108);
+  c.fillStyle = '#fff'; c.font = letra(44);
+  c.fillText('giroglobal24h.pages.dev', 54, 1300);
+
+  const blob = await new Promise((ok) => tela.toBlob(ok, 'image/jpeg', 0.92));
+  return new File([blob], 'giro-global-24h.jpg', { type: 'image/jpeg' });
+};
+
+if (matchMedia('(pointer: coarse), (max-width: 760px)').matches) {
+  materias.forEach((li) => {
+    const botao = li.querySelector('.zap');
+    let foto = null, pedido = null;
+    // prepara antes do toque: o celular só abre o compartilhamento logo depois do toque
+    const preparar = () => (pedido ??= fotoDoCard(li).then((f) => (foto = f)).catch((erro) => console.warn('Sem imagem do card:', erro.message)));
+    new IntersectionObserver(([e], olho) => {
+      if (!e.isIntersecting) return;
+      olho.disconnect();
+      preparar();
+    }).observe(li);
+    botao.addEventListener('pointerdown', preparar);
+    botao.addEventListener('click', (e) => {
+      if (!foto || !navigator.canShare?.({ files: [foto] })) return; // segue o link normal, só com o texto
+      e.preventDefault();
+      const titulo = li.querySelector('h3').textContent;
+      navigator.share({ files: [foto], text: `${titulo}\nhttps://giroglobal24h.pages.dev/#escalada` })
+        .catch((erro) => { if (erro.name !== 'AbortError') location.href = botao.href; });
+    });
+  });
+}
