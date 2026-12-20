@@ -8,7 +8,7 @@
 
 [![Site](https://img.shields.io/badge/Site-giroglobal24h.pages.dev-d10f2f?style=for-the-badge)](https://giroglobal24h.pages.dev)
 [![YouTube](https://img.shields.io/badge/YouTube-@giroglobal24h-e5262b?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@giroglobal24h)
-[![Instagram](https://img.shields.io/badge/Instagram-@giroglobal24h-2f7bff?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/giroglobal24h)
+[![Instagram](https://img.shields.io/badge/Instagram-@giroglobal24h__-2f7bff?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/giroglobal24h_)
 
 </div>
 
