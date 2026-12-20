@@ -397,3 +397,12 @@ body { padding-bottom: 0; }
 /* a notícia sempre numa linha própria, em qualquer largura de tela */
 .fileira { max-width: 73rem; margin-inline: auto; }
 .fileira .noticia { flex: 0 0 100%; max-width: none; }
+
+/* seta para voltar ao início */
+.ao-topo { position: fixed; right: 1.1rem; bottom: calc(var(--rodape) + 1rem); z-index: 19; display: grid; place-content: center; width: 3.2rem; height: 3.2rem; border: 1px solid rgb(255 255 255 / .3); border-radius: 50%; background: var(--carmim); color: #fff; box-shadow: 0 8px 26px rgb(209 15 47 / .55); opacity: 0; visibility: hidden; transform: translateY(1rem); transition: opacity .3s ease, transform .3s ease, visibility .3s, bottom .5s ease; }
+.ao-topo.visivel { opacity: 1; visibility: visible; transform: none; }
+.ao-topo:hover { background: #ee1b40; transform: translateY(-3px); }
+.ao-topo svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.sem-letreiro .ao-topo { bottom: 1.1rem; }
+.rodape-site { padding-bottom: 5.5rem; }
+@media (prefers-reduced-motion: reduce) { .ao-topo { transition: none; } }

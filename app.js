@@ -319,3 +319,15 @@ document.querySelectorAll('[data-abrir]').forEach((link) => link.addEventListene
 // o letreiro sai quando o rodapé aparece e volta quando ele sai da tela
 new IntersectionObserver(([e]) => document.body.classList.toggle('sem-letreiro', e.isIntersecting), { rootMargin: '0px 0px -60px 0px' })
   .observe(document.querySelector('.rodape-site'));
+
+// voltar ao início: seta no canto e a marca do menu e do rodapé
+const seta = document.querySelector('.ao-topo');
+document.querySelectorAll('.marca, .selo-marca, .ao-topo').forEach((el) => el.addEventListener('click', (e) => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  history.replaceState(null, '', location.pathname + location.search);
+  scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}));
+const verSeta = () => seta.classList.toggle('visivel', scrollY > innerHeight * 0.8);
+addEventListener('scroll', verSeta, { passive: true });
+verSeta();
