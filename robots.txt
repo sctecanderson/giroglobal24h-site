@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://giroglobal24h.pages.dev/sitemap.xml
