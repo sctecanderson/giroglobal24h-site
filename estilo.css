@@ -393,3 +393,7 @@ body { padding-bottom: 0; }
 .encerramento .botao:active { transform: translateY(-1px); }
 .rodape-site::before { content: none; }
 @media (prefers-reduced-motion: reduce) { .encerramento .botao { transition: none; } .encerramento .botao:is(:hover, :focus-visible) { transform: none; } }
+
+/* a notícia sempre numa linha própria, em qualquer largura de tela */
+.fileira { max-width: 73rem; margin-inline: auto; }
+.fileira .noticia { flex: 0 0 100%; max-width: none; }
