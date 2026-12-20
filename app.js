@@ -184,6 +184,8 @@ if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
 
 if (window.gsap && window.ScrollTrigger) {
   gsap.registerPlugin(ScrollTrigger);
+  // a barra do navegador do celular abre e fecha ao rolar; recalcular a cada vez causava saltos
+  ScrollTrigger.config({ ignoreMobileResize: true });
   const mm = gsap.matchMedia();
 
   mm.add('(prefers-reduced-motion: no-preference)', () => {

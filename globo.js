@@ -21,18 +21,20 @@ const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const limitar = (v) => Math.min(1, Math.max(0, v));
 
 export async function criarGlobo(canvas, materias) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  // no celular: menos pixels, texturas menores e 30 quadros por segundo, para não travar
+  const leve = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !leve, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, leve ? 1.25 : 2));
   const cena = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 100);
 
-  const mapa = await new THREE.TextureLoader().loadAsync('assets/mapa.jpg');
-  mapa.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const mapa = await new THREE.TextureLoader().loadAsync(leve ? 'assets/mapa-m.jpg' : 'assets/mapa.jpg');
+  mapa.anisotropy = Math.min(leve ? 4 : 16, renderer.capabilities.getMaxAnisotropy());
 
   // Terra com o dia e a noite do horário real
   const sol = new THREE.Vector3();
   cena.add(new THREE.Mesh(
-    new THREE.SphereGeometry(1, 96, 64),
+    new THREE.SphereGeometry(1, leve ? 64 : 96, leve ? 48 : 64),
     new THREE.ShaderMaterial({
       uniforms: { mapa: { value: mapa }, sol: { value: sol } },
       vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vVista;
@@ -84,14 +86,14 @@ export async function criarGlobo(canvas, materias) {
 
   // país em destaque, pintado numa tela 2D e colado sobre a Terra
   const tinta = document.createElement('canvas');
-  tinta.width = 4096;
-  tinta.height = 2048;
+  tinta.width = leve ? 2048 : 4096;
+  tinta.height = tinta.width / 2;
   const ctx = tinta.getContext('2d');
   const texturaPais = new THREE.CanvasTexture(tinta);
   texturaPais.colorSpace = THREE.SRGBColorSpace;
   texturaPais.anisotropy = mapa.anisotropy;
   const matPais = new THREE.MeshBasicMaterial({ map: texturaPais, transparent: true, depthWrite: false });
-  cena.add(new THREE.Mesh(new THREE.SphereGeometry(1.0015, 96, 64), matPais));
+  cena.add(new THREE.Mesh(new THREE.SphereGeometry(1.0015, leve ? 64 : 96, leve ? 48 : 64), matPais));
   // "br:120,ar:80" diz quantos caracteres do contorno pertencem a cada país
   const paisesDe = (li) => {
     let inicio = 0;
@@ -246,7 +248,8 @@ export async function criarGlobo(canvas, materias) {
     camera.setViewOffset(W, H, ox * lado, oy * lado, W, H);
     camera.updateProjectionMatrix();
 
-    if (pintado !== i) {
+    // pinta só ao chegar: rolando depressa, as notícias do caminho não são repintadas
+    if (pintado !== i && chegada > 0) {
       pintado = i;
       pintar(materias[i]);
     }
@@ -281,8 +284,12 @@ export async function criarGlobo(canvas, materias) {
     renderer.render(cena, camera);
   };
 
+  let ultimo = 0;
   const laco = (ms) => {
-    desenhar(ms);
+    if (!leve || ms - ultimo >= 30) {
+      ultimo = ms;
+      desenhar(ms);
+    }
     quadro = visivel ? requestAnimationFrame(laco) : 0;
   };
   const observador = new IntersectionObserver(([e]) => {

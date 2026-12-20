@@ -94,8 +94,8 @@ h1 span { display: block; }
   .janela { overflow-x: auto; }
 }
 @media (max-width: 760px) {
-  .anim .roteiro { flex-wrap: nowrap; top: calc(var(--topo) + 7.5rem); right: clamp(1rem, 6vw, 6rem); }
-  .roteiro button { flex: 1; height: 28px; padding: 0; font-size: 0; }
+  .anim .roteiro { top: calc(var(--topo) + 7.5rem); right: clamp(1rem, 6vw, 6rem); }
+  .roteiro button { min-height: 32px; }
 }
 
 /* abertura sobre o globo */
@@ -406,3 +406,9 @@ body { padding-bottom: 0; }
 .sem-letreiro .ao-topo { bottom: 1.1rem; }
 .rodape-site { padding-bottom: 5.5rem; }
 @media (prefers-reduced-motion: reduce) { .ao-topo { transition: none; } }
+
+/* celular: nomes dos países visíveis, em linhas, e sem os efeitos pesados */
+@media (max-width: 760px) {
+  .roteiro button, .anim .roteiro button { font-size: .78rem; padding: .3rem .6rem; }
+  .tela { filter: none; }
+}
