@@ -1,0 +1,17 @@
+{
+  "name": "Giro Global 24H",
+  "short_name": "Giro 24H",
+  "description": "O telejornal das últimas 24 horas no Brasil e no mundo.",
+  "lang": "pt-BR",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#050B1A",
+  "theme_color": "#050B1A",
+  "icons": [
+    { "src": "assets/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icone-mascara.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
